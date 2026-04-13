@@ -1,0 +1,125 @@
+
+<h2 class="sr-only">役職別アクティブリード推移：量（件数）と率（構成比）の両面分析</h2>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-size: 12px; color: var(--color-text-secondary);">
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #3266ad;"></span>社長・役員</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #1D9E75;"></span>部長・マネージャー</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #EF9F27;"></span>課長</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #D85A30;"></span>一般社員</span>
+  <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #888780;"></span>その他</span>
+</div>
+
+<p style="font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 0 0 4px;">① 役職別 件数推移（絶対量）</p>
+<div style="position: relative; width: 100%; height: 240px; margin-bottom: 1.5rem;">
+  <canvas id="absChart" role="img" aria-label="役職別アクティブリード件数の四半期推移">役職別件数推移</canvas>
+</div>
+
+<p style="font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 0 0 4px;">② 役職別 構成比推移（率）</p>
+<div style="position: relative; width: 100%; height: 240px; margin-bottom: 1.5rem;">
+  <canvas id="pctChart" role="img" aria-label="役職別アクティブリード構成比の四半期推移">役職別構成比推移</canvas>
+</div>
+
+<p style="font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin: 0 0 8px;">③ 役職別 四半期データ詳細</p>
+<div style="overflow-x: auto;">
+<table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+  <thead>
+    <tr style="background: var(--color-background-secondary);">
+      <th style="text-align: left; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">役職</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">1Q-25</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">2Q-25</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">3Q-25</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">4Q-25</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">1Q-26</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">2Q-26</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500;">3Q-26</th>
+      <th style="text-align: right; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 500; color: var(--color-text-secondary);">合計</th>
+    </tr>
+  </thead>
+  <tbody id="tableBody"></tbody>
+  <tfoot id="tableFoot"></tfoot>
+</table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const quarters = ['FY25-1Q','FY25-2Q','FY25-3Q','FY25-4Q','FY26-1Q','FY26-2Q','FY26-3Q'];
+const roles = ['社長・役員','部長・マネージャー','課長','一般社員','その他'];
+const colors = ['#3266ad','#1D9E75','#EF9F27','#D85A30','#888780'];
+
+const raw = [
+  [255+689, 443+781, 590+764, 486+691, 563+782, 564+708, 385+1075],
+  [416+779, 700+1122, 810+918, 725+1077, 957+1107, 853+1035, 476+1448],
+  [273+512, 540+751, 710+579, 534+707, 754+793, 677+781, 411+1133],
+  [1768+1247, 3139+1584, 2521+899, 3609+1935, 4468+1817, 4470+1832, 2272+2615],
+  [0+3, 3+4, 5+2, 2+1, 2+11, 11+2, 8+7],
+];
+
+const totals = quarters.map((_, qi) => raw.reduce((s, r) => s + r[qi], 0));
+
+const pct = raw.map(row => row.map((v, qi) => Math.round(v / totals[qi] * 1000) / 10));
+
+new Chart(document.getElementById('absChart'), {
+  type: 'line',
+  data: {
+    labels: quarters,
+    datasets: roles.map((r, i) => ({
+      label: r,
+      data: raw[i],
+      borderColor: colors[i],
+      backgroundColor: colors[i] + '22',
+      tension: 0.3,
+      pointRadius: 4,
+      borderWidth: 2,
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { autoSkip: false, font: { size: 11 } } },
+      y: { ticks: { font: { size: 11 } }, beginAtZero: true }
+    }
+  }
+});
+
+new Chart(document.getElementById('pctChart'), {
+  type: 'bar',
+  data: {
+    labels: quarters,
+    datasets: roles.map((r, i) => ({
+      label: r,
+      data: pct[i],
+      backgroundColor: colors[i],
+      stack: 'stack'
+    }))
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { stacked: true, ticks: { autoSkip: false, font: { size: 11 } } },
+      y: { stacked: true, max: 100, ticks: { font: { size: 11 }, callback: v => v + '%' } }
+    }
+  }
+});
+
+const tbody = document.getElementById('tableBody');
+const grandTotals = raw.map(row => row.reduce((a,b)=>a+b,0));
+roles.forEach((r, i) => {
+  const tr = document.createElement('tr');
+  const qCells = raw[i].map((v, qi) => {
+    const p = (v / totals[qi] * 100).toFixed(1);
+    return `<td style="text-align:right;padding:5px 8px;border-bottom:0.5px solid var(--color-border-tertiary);">${v.toLocaleString()}<br><span style="color:var(--color-text-secondary);font-size:10px;">${p}%</span></td>`;
+  }).join('');
+  tr.innerHTML = `<td style="padding:5px 8px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:2px;background:${colors[i]};display:inline-block;flex-shrink:0;"></span>${r}</td>${qCells}<td style="text-align:right;padding:5px 8px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);">${grandTotals[i].toLocaleString()}</td>`;
+  tbody.appendChild(tr);
+});
+
+const tfoot = document.getElementById('tableFoot');
+const totalRow = document.createElement('tr');
+totalRow.style.background = 'var(--color-background-secondary)';
+const totalCells = totals.map(t => `<td style="text-align:right;padding:5px 8px;font-weight:500;">${t.toLocaleString()}</td>`).join('');
+const grandTotal = totals.reduce((a,b)=>a+b,0);
+totalRow.innerHTML = `<td style="padding:5px 8px;font-weight:500;">合計</td>${totalCells}<td style="text-align:right;padding:5px 8px;font-weight:500;">${grandTotal.toLocaleString()}</td>`;
+tfoot.appendChild(totalRow);
+</script>
